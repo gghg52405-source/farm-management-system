@@ -3,6 +3,12 @@ const cors = require('cors');
 const pool = require('./config/db');
 require('dotenv').config({ path: '../.env' });
 
+const farmsRouter = require('./routes/farms');
+const plotsRouter = require('./routes/plots');
+const cropsRouter = require('./routes/crops');
+const inputsRouter = require('./routes/inputs');
+const activitiesRouter = require('./routes/activities');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -17,6 +23,12 @@ app.get('/api/health', async (req, res) => {
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
+
+app.use('/api/farms', farmsRouter);
+app.use('/api/plots', plotsRouter);
+app.use('/api/crops', cropsRouter);
+app.use('/api/inputs', inputsRouter);
+app.use('/api/activities', activitiesRouter);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
