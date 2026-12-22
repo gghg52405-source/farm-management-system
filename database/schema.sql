@@ -1,0 +1,61 @@
+CREATE DATABASE IF NOT EXISTS farm_management
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE farm_management;
+
+CREATE TABLE IF NOT EXISTS farms (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  location VARCHAR(255) NOT NULL,
+  area_hectares DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS plots (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  farm_id INT UNSIGNED NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  soil_type VARCHAR(80) DEFAULT NULL,
+  area_hectares DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_plots_farm FOREIGN KEY (farm_id) REFERENCES farms(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS crops (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  variety VARCHAR(120) DEFAULT NULL,
+  season VARCHAR(60) DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS activities (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  plot_id INT UNSIGNED NOT NULL,
+  crop_id INT UNSIGNED DEFAULT NULL,
+  activity_type ENUM('planting', 'irrigation', 'fertilizing', 'pest_control', 'harvest') NOT NULL,
+  activity_date DATE NOT NULL,
+  notes TEXT DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_activities_plot FOREIGN KEY (plot_id) REFERENCES plots(id) ON DELETE CASCADE,
+  CONSTRAINT fk_activities_crop FOREIGN KEY (crop_id) REFERENCES crops(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS inputs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  category ENUM('seed', 'fertilizer', 'pesticide', 'other') NOT NULL,
+  unit VARCHAR(30) NOT NULL,
+  unit_cost DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  stock_qty DECIMAL(10, 2) NOT NULL DEFAULT 0.00
+);
+
+CREATE TABLE IF NOT EXISTS activity_inputs (
+  activity_id INT UNSIGNED NOT NULL,
+  input_id INT UNSIGNED NOT NULL,
+  quantity_used DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (activity_id, input_id),
+  CONSTRAINT fk_ai_activity FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE CASCADE,
+  CONSTRAINT fk_ai_input FOREIGN KEY (input_id) REFERENCES inputs(id) ON DELETE RESTRICT
+);
