@@ -71,6 +71,14 @@ app.get('/', (req, res) => {
   res.json({ service: 'farm-management-system-backend', status: 'ok' });
 });
 
+
+app.use((err, req, res, next) => {
+  if (err && err.message === "Not allowed by CORS") {
+    return res.status(403).json({ error: "Not allowed by CORS" });
+  }
+  return next(err);
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
