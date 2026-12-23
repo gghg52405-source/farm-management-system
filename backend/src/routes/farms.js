@@ -5,11 +5,10 @@ const { requireAdmin } = require('../middleware/adminAuth');
 
 router.get('/', async (req, res, next) => {
   try {
-    const adminId = req.currentAdmin?.id;
     if (!adminId) return res.json([]);
     const [rows] = await pool.query(
-      'SELECT * FROM farms WHERE admin_id = ? ORDER BY id DESC',
-      [adminId]
+      'SELECT * FROM farms ORDER BY id DESC',
+      []
     );
     res.json(rows);
   } catch (err) {
@@ -19,15 +18,14 @@ router.get('/', async (req, res, next) => {
 
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.admin.id;
     const { name, location, area_hectares } = req.body;
     const [result] = await pool.query(
-      'INSERT INTO farms (admin_id, name, location, area_hectares) VALUES (?, ?, ?, ?)',
-      [adminId, name, location, area_hectares]
+      'INSERT INTO farms (name, location, area_hectares) VALUES (?, ?, ?)',
+      [name, location, area_hectares]
     );
     const [rows] = await pool.query(
-      'SELECT * FROM farms WHERE id = ? AND admin_id = ?',
-      [result.insertId, adminId]
+      'SELECT * FROM farms WHERE id = ?',
+      [result.insertId]
     );
     res.status(201).json(rows[0]);
   } catch (err) {
@@ -37,16 +35,15 @@ router.post('/', requireAdmin, async (req, res, next) => {
 
 router.put('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.admin.id;
     const { name, location, area_hectares } = req.body;
     const [result] = await pool.query(
-      'UPDATE farms SET name = ?, location = ?, area_hectares = ? WHERE id = ? AND admin_id = ?',
-      [name, location, area_hectares, req.params.id, adminId]
+      'UPDATE farms SET name = ?, location = ?, area_hectares = ? WHERE id = ?',
+      [name, location, area_hectares, req.params.id]
     );
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Farm not found' });
     const [rows] = await pool.query(
-      'SELECT * FROM farms WHERE id = ? AND admin_id = ?',
-      [req.params.id, adminId]
+      'SELECT * FROM farms WHERE id = ?',
+      [req.params.id]
     );
     res.json(rows[0]);
   } catch (err) {
@@ -56,10 +53,9 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
 
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.admin.id;
     const [result] = await pool.query(
-      'DELETE FROM farms WHERE id = ? AND admin_id = ?',
-      [req.params.id, adminId]
+      'DELETE FROM farms WHERE id = ?',
+      [req.params.id]
     );
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Farm not found' });
     res.json({ deleted: true, id: Number(req.params.id) });
