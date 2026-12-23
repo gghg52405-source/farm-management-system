@@ -1,38 +1,38 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const mysql = require('mysql2/promise');
+const fs = require("fs");
+const path = require("path");
+const mysql = require("mysql2/promise");
 
-function getSslConfig() {
-  if (process.env.DB_CA_BASE64 && process.env.DB_CA_BASE64.trim()) {
-    return {
-      ca: Buffer.from(process.env.DB_CA_BASE64.trim(), 'base64'),
-      rejectUnauthorized: true,
-    };
+function resolveSslConfig() {
+  if (process.env.DB_SSL_CA) {
+    return { ca: process.env.DB_SSL_CA.replace(/\\n/g, "\n"), rejectUnauthorized: true };
   }
-
-  const certPath = path.resolve(__dirname, '../../certs/ca.pem');
-  if (fs.existsSync(certPath)) {
-    const ca = fs.readFileSync(certPath, 'utf8').trim();
-    return {
-      ca,
-      rejectUnauthorized: true,
-    };
+  const caPath = path.resolve(__dirname, "../../ca.pem");
+  if (fs.existsSync(caPath)) {
+    return { ca: fs.readFileSync(caPath, "utf8"), rejectUnauthorized: true };
   }
-
-  return {
-    rejectUnauthorized: true,
-  };
+  if (String(process.env.DB_SSL || "").toLowerCase() === "true") {
+    return { rejectUnauthorized: true };
+  }
+  return undefined;
 }
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'farm-mysql-farm-management-dd.k.aivencloud.com',
-  port: Number(process.env.DB_PORT || 24512),
-  user: process.env.DB_USER || 'avnadmin',
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME || 'defaultdb',
+  database: process.env.DB_NAME || "defaultdb",
   waitForConnections: true,
-  connectionLimit: 10,
-  ssl: getSslConfig(),
+  connectionLimit: 5,
+  queueLimit: 20,
+  connectTimeout: 15000,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 10000,
+  ssl: resolveSslConfig(),
+});
+
+pool.on("error", (err) => {
+  console.error("MySQL pool error:", err.message);
 });
 
 module.exports = pool;
