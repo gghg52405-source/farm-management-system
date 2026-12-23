@@ -52,6 +52,10 @@ app.use('/api/crops', cropsRouter);
 app.use('/api/inputs', inputsRouter);
 app.use('/api/activities', activitiesRouter);
 
+app.get('/', (req, res) => {
+  res.json({ service: 'farm-management-system-backend', status: 'ok' });
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
