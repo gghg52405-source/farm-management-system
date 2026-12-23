@@ -1,3 +1,9 @@
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+function buildUrl(path) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return API_BASE ? `${API_BASE}${normalizedPath}` : normalizedPath;
+}
+
 const TOKEN_KEY = 'farm_admin_token';
 
 export function getAdminToken() {
@@ -11,7 +17,7 @@ export function setAdminToken(token) {
 
 async function request(path, options = {}) {
   const token = getAdminToken();
-  const res = await fetch(path, {
+  const res = await fetch(buildUrl(path), {
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
