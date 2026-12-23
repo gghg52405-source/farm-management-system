@@ -79,6 +79,20 @@ app.use((err, req, res, next) => {
   return next(err);
 });
 
+
+app.use((err, req, res, next) => {
+  console.error("API_ERROR", {
+    method: req.method,
+    url: req.originalUrl,
+    code: err.code,
+    message: err.message,
+  });
+  res.status(err.status || 500).json({
+    error: err.message || "Internal Server Error",
+    code: err.code || undefined,
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
