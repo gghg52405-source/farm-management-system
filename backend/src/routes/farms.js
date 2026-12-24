@@ -1,12 +1,15 @@
 const express = require('express');
+const router = express.Router();
 const pool = require('../config/db');
 const { requireAdmin } = require('../middleware/adminAuth');
 
-const router = express.Router();
-
-router.get('/', async (req, res, next) => {
+router.get('/', requireAdmin, async (req, res, next) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM farms ORDER BY id DESC');
+    const adminId = Number(req.admin.id);
+    const [rows] = await pool.query(
+      'SELECT * FROM farms WHERE admin_id = ? ORDER BY id DESC',
+      [adminId]
+    );
     res.json(rows);
   } catch (err) {
     next(err);
@@ -15,14 +18,16 @@ router.get('/', async (req, res, next) => {
 
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
+    const adminId = Number(req.admin.id);
     const { name, location, area_hectares } = req.body;
     const [result] = await pool.query(
-      'INSERT INTO farms (name, location, area_hectares) VALUES (?, ?, ?)',
-      [name, location, area_hectares]
+      'INSERT INTO farms (admin_id, name, location, area_hectares) VALUES (?, ?, ?, ?)',
+      [adminId, name, location, area_hectares]
     );
-    const [rows] = await pool.query('SELECT * FROM farms WHERE id = ?', [
-      result.insertId,
-    ]);
+    const [rows] = await pool.query(
+      'SELECT * FROM farms WHERE id = ? AND admin_id = ?',
+      [result.insertId, adminId]
+    );
     res.status(201).json(rows[0]);
   } catch (err) {
     next(err);
@@ -31,17 +36,17 @@ router.post('/', requireAdmin, async (req, res, next) => {
 
 router.put('/:id', requireAdmin, async (req, res, next) => {
   try {
+    const adminId = Number(req.admin.id);
     const { name, location, area_hectares } = req.body;
     const [result] = await pool.query(
-      'UPDATE farms SET name = ?, location = ?, area_hectares = ? WHERE id = ?',
-      [name, location, area_hectares, req.params.id]
+      'UPDATE farms SET name = ?, location = ?, area_hectares = ? WHERE id = ? AND admin_id = ?',
+      [name, location, area_hectares, req.params.id, adminId]
     );
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Farm not found' });
-    }
-    const [rows] = await pool.query('SELECT * FROM farms WHERE id = ?', [
-      req.params.id,
-    ]);
+    if (!result.affectedRows) return res.status(404).json({ error: 'Farm not found' });
+    const [rows] = await pool.query(
+      'SELECT * FROM farms WHERE id = ? AND admin_id = ?',
+      [req.params.id, adminId]
+    );
     res.json(rows[0]);
   } catch (err) {
     next(err);
@@ -50,12 +55,12 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
 
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const [result] = await pool.query('DELETE FROM farms WHERE id = ?', [
-      req.params.id,
-    ]);
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Farm not found' });
-    }
+    const adminId = Number(req.admin.id);
+    const [result] = await pool.query(
+      'DELETE FROM farms WHERE id = ? AND admin_id = ?',
+      [req.params.id, adminId]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Farm not found' });
     res.json({ deleted: true, id: Number(req.params.id) });
   } catch (err) {
     next(err);

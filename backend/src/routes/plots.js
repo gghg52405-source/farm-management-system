@@ -3,14 +3,14 @@ const router = express.Router();
 const pool = require('../config/db');
 const { requireAdmin } = require('../middleware/adminAuth');
 
-router.get('/', async (req, res, next) => {
+router.get('/', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.currentAdmin?.id;
-    if (!adminId) return res.json([]);
+    const adminId = Number(req.admin.id);
     const [rows] = await pool.query(
       `SELECT p.*, f.name AS farm_name
        FROM plots p
-       LEFT JOIN farms f ON p.farm_id = f.id
+       JOIN farms f ON f.id = p.farm_id
+       WHERE f.admin_id = ?
        ORDER BY p.id DESC`,
       [adminId]
     );
@@ -22,22 +22,24 @@ router.get('/', async (req, res, next) => {
 
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.admin.id;
+    const adminId = Number(req.admin.id);
     const { farm_id, name, soil_type, area_hectares } = req.body;
     const [farms] = await pool.query(
-      'SELECT id FROM farms WHERE id = ?',
-      [farm_id]
+      'SELECT id FROM farms WHERE id = ? AND admin_id = ?',
+      [farm_id, adminId]
     );
-    if (farms.length === 0) {
-      return res.status(400).json({ error: 'Invalid farm for this account' });
-    }
+    if (!farms.length) return res.status(404).json({ error: 'Farm not found' });
+
     const [result] = await pool.query(
       'INSERT INTO plots (farm_id, name, soil_type, area_hectares) VALUES (?, ?, ?, ?)',
-      [farm_id, String(name || "").trim(), soil_type || null, Number(area_hectares)]
+      [farm_id, name, soil_type, area_hectares]
     );
     const [rows] = await pool.query(
-      'SELECT * FROM plots WHERE id = ?',
-      [result.insertId]
+      `SELECT p.*, f.name AS farm_name
+       FROM plots p
+       JOIN farms f ON f.id = p.farm_id
+       WHERE p.id = ? AND f.admin_id = ?`,
+      [result.insertId, adminId]
     );
     res.status(201).json(rows[0]);
   } catch (err) {
@@ -47,15 +49,28 @@ router.post('/', requireAdmin, async (req, res, next) => {
 
 router.put('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.admin.id;
+    const adminId = Number(req.admin.id);
     const { farm_id, name, soil_type, area_hectares } = req.body;
+    const [farms] = await pool.query(
+      'SELECT id FROM farms WHERE id = ? AND admin_id = ?',
+      [farm_id, adminId]
+    );
+    if (!farms.length) return res.status(404).json({ error: 'Farm not found' });
+
     const [result] = await pool.query(
-      'UPDATE plots SET farm_id = ?, name = ?, soil_type = ?, area_hectares = ? WHERE id = ?',
+      `UPDATE plots p
+       JOIN farms f ON f.id = p.farm_id
+       SET p.farm_id = ?, p.name = ?, p.soil_type = ?, p.area_hectares = ?
+       WHERE p.id = ? AND f.admin_id = ?`,
       [farm_id, name, soil_type, area_hectares, req.params.id, adminId]
     );
-    if (result.affectedRows === 0) return res.status(404).json({ error: 'Plot not found' });
+    if (!result.affectedRows) return res.status(404).json({ error: 'Plot not found' });
+
     const [rows] = await pool.query(
-      'SELECT * FROM plots WHERE id = ?',
+      `SELECT p.*, f.name AS farm_name
+       FROM plots p
+       JOIN farms f ON f.id = p.farm_id
+       WHERE p.id = ? AND f.admin_id = ?`,
       [req.params.id, adminId]
     );
     res.json(rows[0]);
@@ -66,12 +81,14 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
 
 router.delete('/:id', requireAdmin, async (req, res, next) => {
   try {
-    const adminId = req.admin.id;
+    const adminId = Number(req.admin.id);
     const [result] = await pool.query(
-      'DELETE FROM plots WHERE id = ?',
+      `DELETE p FROM plots p
+       JOIN farms f ON f.id = p.farm_id
+       WHERE p.id = ? AND f.admin_id = ?`,
       [req.params.id, adminId]
     );
-    if (result.affectedRows === 0) return res.status(404).json({ error: 'Plot not found' });
+    if (!result.affectedRows) return res.status(404).json({ error: 'Plot not found' });
     res.json({ deleted: true, id: Number(req.params.id) });
   } catch (err) {
     next(err);
