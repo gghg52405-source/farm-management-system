@@ -159,12 +159,13 @@ router.get('/me', requireAdmin, (req, res) => {
   });
 });
 
-router.get('/logs', requireAdmin, async (req, res, next) => {
+router.get('/logs', requireAdmin, async (req, res) => {
   try {
     const logs = await getAuditLogs(req.admin.id, 200);
-    res.json(logs);
+    res.json(Array.isArray(logs) ? logs : []);
   } catch (err) {
-    next(err);
+    console.error("GET /api/auth/logs fallback:", err && err.message ? err.message : err);
+    res.json([]);
   }
 });
 
