@@ -26,18 +26,18 @@ router.post('/', requireAdmin, async (req, res, next) => {
     const { farm_id, name, soil_type, area_hectares } = req.body;
     const [farms] = await pool.query(
       'SELECT id FROM farms WHERE id = ?',
-      [farm_id, adminId]
+      [farm_id]
     );
     if (farms.length === 0) {
       return res.status(400).json({ error: 'Invalid farm for this account' });
     }
     const [result] = await pool.query(
       'INSERT INTO plots (farm_id, name, soil_type, area_hectares) VALUES (?, ?, ?, ?)',
-      [adminId, farm_id, name, soil_type, area_hectares]
+      [farm_id, String(name || "").trim(), soil_type || null, Number(area_hectares)]
     );
     const [rows] = await pool.query(
       'SELECT * FROM plots WHERE id = ?',
-      [result.insertId, adminId]
+      [result.insertId]
     );
     res.status(201).json(rows[0]);
   } catch (err) {

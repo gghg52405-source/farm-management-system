@@ -41,15 +41,35 @@ async function recordAuditLog(entry) {
 
 async function getAuditLogs(adminId, limit = 200) {
   if (!adminId) return [];
-  const [rows] = await pool.query(
-    `SELECT id, created_at AS timestamp, actor_name, actor, action, resource, ip
-     FROM admin_audit_logs
-     WHERE admin_id = ?
-     ORDER BY id DESC
-     LIMIT ?`,
-    [Number(adminId), Number(limit) || 200]
-  );
-  return rows;
+  const safeLimit = Math.min(Math.max(Number(limit) || 200, 1), 500);
+  try {
+    const [rows] = await pool.query(
+      `SELECT id, created_at AS timestamp, actor_name, actor, action, resource, ip
+       FROM admin_audit_logs
+       WHERE admin_id = ?
+       ORDER BY id DESC
+       LIMIT ?`,
+      [Number(adminId), safeLimit]
+    );
+    return rows;
+  } catch (err) {
+    if (err && (err.code === "ER_BAD_FIELD_ERROR" || err.code === "ER_NO_SUCH_TABLE")) {
+      try {
+        const [rows] = await pool.query(
+          `SELECT id, created_at AS timestamp, actor_name, actor, action, resource, ip
+           FROM admin_audit_logs
+           ORDER BY id DESC
+           LIMIT ?`,
+          [safeLimit]
+        );
+        return rows;
+      } catch (_) {
+        return [];
+      }
+    }
+    console.error("Audit log fetch failed:", err.message);
+    return [];
+  }
 }
 
 function requireAdmin(req, res, next) {
