@@ -14,7 +14,7 @@ const { verifyToken, requireAdmin, recordAuditLog } = require("./middleware/admi
 const authRoutes = require("./routes/auth");
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,https://YOUR-REAL-FRONTEND-URL")
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,https://farm-management-system-r4m1.onrender.com")
   .split(",")
   .map((o) => o.trim())
   .filter(Boolean);
