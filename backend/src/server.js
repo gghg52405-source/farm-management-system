@@ -68,12 +68,6 @@ app.use('/api/crops', cropsRouter);
 app.use('/api/inputs', inputsRouter);
 app.use('/api/activities', activitiesRouter);
 
-app.get('/', (req, res) => {
-  res.json({ service: 'farm-management-system-backend', status: 'ok' });
-});
-
-
-
 const distDir = path.resolve(__dirname, '../../frontend/dist');
 app.use(express.static(distDir));
 app.get(/^(?!\/api).*/, (req, res) => {
