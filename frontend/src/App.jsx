@@ -433,7 +433,7 @@ export default function App() {
           </div>
         </header>
 
-        {error && <div className="alert alert-error">{error}</div>}
+        {error && !error.includes('Admin') && <div className="alert alert-error">{error}</div>}
         {notice && <div className="alert alert-success">{notice}</div>}
 
         <section className="stats-grid">
