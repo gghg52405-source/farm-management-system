@@ -1,3 +1,18 @@
+const ACTIVITY_TYPE_MAP = {
+  planting: 'planting',
+  irrigation: 'irrigation',
+  fertilizing: 'fertilizing',
+  pest_control: 'pest_control',
+  harvest: 'harvest',
+  harvesting: 'harvest',
+  'ដាំដុះ': 'planting',
+  'ស្រោចស្រព': 'irrigation',
+  'ដាក់ជី': 'fertilizing',
+  'កម្ចាត់សត្វល្អិត': 'pest_control',
+  'ប្រមូលផល': 'harvest',
+};
+const normalizeActivityType = (val) => ACTIVITY_TYPE_MAP[String(val ?? '').trim()] || null;
+
 const express = require('express');
 const router = express.Router();
 const pool = require('../config/db');
@@ -25,7 +40,9 @@ router.get('/', requireAdmin, async (req, res, next) => {
 router.post('/', requireAdmin, async (req, res, next) => {
   try {
     const adminId = Number(req.admin.id);
-    const { plot_id, crop_id, activity_type, activity_date, notes, inputs } = req.body;
+    const { plot_id, crop_id, activity_type: raw_activity_type, activity_date, notes, inputs } = req.body;
+  const activity_type = normalizeActivityType(raw_activity_type);
+  if (!activity_type) return res.status(400).json({ message: 'Invalid activity_type' });
 
     const [plots] = await pool.query(
       `SELECT p.id FROM plots p
@@ -85,7 +102,9 @@ router.post('/', requireAdmin, async (req, res, next) => {
 router.put('/:id', requireAdmin, async (req, res, next) => {
   try {
     const adminId = Number(req.admin.id);
-    const { plot_id, crop_id, activity_type, activity_date, notes } = req.body;
+    const { plot_id, crop_id, activity_type: raw_activity_type, activity_date, notes } = req.body;
+  const activity_type = normalizeActivityType(raw_activity_type);
+  if (!activity_type) return res.status(400).json({ message: 'Invalid activity_type' });
 
     const [plots] = await pool.query(
       `SELECT p.id FROM plots p

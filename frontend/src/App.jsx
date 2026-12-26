@@ -48,7 +48,7 @@ const ACTIVITY_TYPES = [
   { value: 'planting', label: 'ដាំដុះ' },
   { value: 'watering', label: 'ស្រោចទឹក' },
   { value: 'weeding', label: 'ដកស្មៅ' },
-  { value: 'harvesting', label: 'ប្រមូលផល' },
+  { value: 'harvest', label: 'ប្រមូលផល' },
 ];
 
 function loadRememberedCredentials() {
