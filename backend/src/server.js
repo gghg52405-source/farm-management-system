@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const pool = require('./config/db');
@@ -71,6 +72,13 @@ app.get('/', (req, res) => {
   res.json({ service: 'farm-management-system-backend', status: 'ok' });
 });
 
+
+
+const distDir = path.resolve(__dirname, '../../frontend/dist');
+app.use(express.static(distDir));
+app.get(/^(?!\/api).*/, (req, res) => {
+  res.sendFile(path.join(distDir, 'index.html'));
+});
 
 app.use((err, req, res, next) => {
   if (err && err.message === "Not allowed by CORS") {
