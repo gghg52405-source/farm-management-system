@@ -67,8 +67,13 @@ app.use('/api/plots', plotsRouter);
 app.use('/api/crops', cropsRouter);
 app.use('/api/inputs', inputsRouter);
 app.use('/api/activities', activitiesRouter);
-
-const distDir = path.resolve(__dirname, '../../frontend/dist');
+const distCandidates = [
+	  path.resolve(__dirname, '../../frontend/dist'),
+	  path.resolve(__dirname, '../../../frontend/dist'),
+];
+const distDir =
+	  distCandidates.find((p) => fs.existsSync(path.join(p, 'index.html'))) ||
+	  distCandidates[0];
 app.use(express.static(distDir));
 app.get(/^(?!\/api).*/, (req, res) => {
   res.sendFile(path.join(distDir, 'index.html'));
